@@ -55,22 +55,23 @@ export default async function Caja({
 
   return (
     <>
-      <div className="encabezado">
-        <h1>Caja</h1>
-        <div className="mes-nav">
-          <Link href={`/caja?mes=${moverMes(mes, -1)}`} className="boton secundario">←</Link>
-          <strong>{MESES[nroMes - 1]} {anio}</strong>
-          <Link href={`/caja?mes=${moverMes(mes, 1)}`} className="boton secundario">→</Link>
-        </div>
+      <h1>Caja</h1>
+      <div className="mes-nav">
+        <Link href={`/caja?mes=${moverMes(mes, -1)}`} className="boton secundario" aria-label="Mes anterior">‹</Link>
+        <strong>{MESES[nroMes - 1]} {anio}</strong>
+        <Link href={`/caja?mes=${moverMes(mes, 1)}`} className="boton secundario" aria-label="Mes siguiente">›</Link>
       </div>
 
       {error && <p className="error">No se pudo cargar la caja: {error.message}</p>}
 
-      <div className="totales">
-        <div className="tarjeta"><span>Ingresos</span><strong className="ok">{plata(ingresos)}</strong></div>
-        <div className="tarjeta"><span>Egresos</span><strong className="debe">{plata(egresos)}</strong></div>
-        <div className="tarjeta"><span>Balance</span><strong className={ingresos - egresos >= 0 ? "ok" : "debe"}>{plata(ingresos - egresos)}</strong></div>
-      </div>
+      <section className="balance" aria-label="Balance del mes">
+        <span>Balance del mes</span>
+        <strong>{plata(ingresos - egresos)}</strong>
+        <div className="partes">
+          <div>Ingresos<b className="mas">{plata(ingresos)}</b></div>
+          <div>Egresos<b className="menos">{plata(egresos)}</b></div>
+        </div>
+      </section>
 
       <form action={crearMovimiento} className="tarjeta form">
         <h2>Cargar movimiento</h2>
@@ -105,33 +106,26 @@ export default async function Caja({
       {delMes.length === 0 ? (
         <p className="vacio">No hay movimientos este mes.</p>
       ) : (
-        <div className="tabla-scroll">
-          <table>
-            <thead>
-              <tr><th>Fecha</th><th>Concepto</th><th className="num">Monto</th><th></th></tr>
-            </thead>
-            <tbody>
-              {delMes.map((m) => (
-                <tr key={m.id}>
-                  <td>{fecha(m.fecha)}</td>
-                  <td>
-                    {m.pedido_id ? <Link href={`/pedidos/${m.pedido_id}`}>{m.concepto}</Link> : m.concepto}
-                  </td>
-                  <td className={`num ${m.tipo === "ingreso" ? "ok" : "debe"}`}>
-                    {m.tipo === "ingreso" ? "+" : "−"}{plata(m.monto)}
-                  </td>
-                  <td>
-                    {m.origen === "manual" && (
-                      <form action={borrarMovimiento.bind(null, m.id, mes)}>
-                        <button className="link peligro" title="Borrar">✕</button>
-                      </form>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="movs tarjeta">
+          {delMes.map((m) => (
+            <li key={m.id}>
+              <div className="mov-texto">
+                {m.pedido_id ? <Link href={`/pedidos/${m.pedido_id}`}>{m.concepto}</Link> : m.concepto}
+                <small>{fecha(m.fecha)}</small>
+              </div>
+              <span className={`num ${m.tipo === "ingreso" ? "ok" : "debe"}`}>
+                {m.tipo === "ingreso" ? "+" : "−"}{plata(m.monto)}
+              </span>
+              {m.origen === "manual" ? (
+                <form action={borrarMovimiento.bind(null, m.id, mes)}>
+                  <button className="link peligro" aria-label={`Borrar ${m.concepto}`}>✕</button>
+                </form>
+              ) : (
+                <span className="sin-borrar" />
+              )}
+            </li>
+          ))}
+        </ul>
       )}
 
       <h2>Resumen {anio}</h2>

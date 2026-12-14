@@ -18,7 +18,8 @@ export default async function EditarPedido({
 
   return (
     <>
-      <h1>Pedido de {pedido.comprador}</h1>
+      <h1>Pedido</h1>
+      <p className="sub">{pedido.producto} para {pedido.comprador}</p>
 
       <section className="tarjeta form destacado">
         <h2>Entrega y pago del resto</h2>

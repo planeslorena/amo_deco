@@ -1,25 +1,35 @@
 import type { Metadata, Viewport } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import "./globals.css";
+import { Josefin_Sans, Mulish } from "next/font/google";
 import { cookies } from "next/headers";
+import "./globals.css";
 import { supabaseAdmin } from "@/lib/supabase";
 import { COOKIE, tokenValido } from "@/lib/sesion";
-import { salir } from "./acciones";
+import Navegacion from "./Navegacion";
+
+const titulos = Josefin_Sans({ subsets: ["latin"], weight: ["400", "600"], variable: "--f-titulos" });
+const cuerpo = Mulish({ subsets: ["latin"], variable: "--f-cuerpo" });
 
 export const metadata: Metadata = {
-  title: "Amo Deco · Pedidos",
+  title: "Amo Deco",
   description: "Pedidos y caja de Amo Deco",
+  appleWebApp: { capable: true, title: "Amo Deco", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#fcf7f1",
+};
 
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const user = await tokenValido((await cookies()).get(COOKIE)?.value);
+  const logueada = await tokenValido((await cookies()).get(COOKIE)?.value);
 
   let calculadora: string | null = null;
-  if (user) {
+  if (logueada) {
     const { data } = await supabaseAdmin()
       .from("ajustes")
       .select("valor")
@@ -29,26 +39,14 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="es-AR">
-      <body>
-        {user && (
+    <html lang="es-AR" className={`${titulos.variable} ${cuerpo.variable}`}>
+      <body className={logueada ? "con-menu" : undefined}>
+        {logueada && (
           <header className="barra">
-            <Link href="/" className="marca">Amo Deco</Link>
-            <nav>
-              <Link href="/">Pedidos</Link>
-              <Link href="/caja">Caja</Link>
-              {calculadora ? (
-                <a href={calculadora} target="_blank" rel="noopener noreferrer">
-                  Calculadora ↗
-                </a>
-              ) : (
-                <Link href="/ajustes">Calculadora</Link>
-              )}
-              <Link href="/ajustes">Ajustes</Link>
-              <form action={salir}>
-                <button className="link">Salir</button>
-              </form>
-            </nav>
+            <Link href="/" aria-label="Inicio">
+              <Image src="/logo-marca.png" alt="Amo Deco" width={270} height={160} priority className="barra-logo" />
+            </Link>
+            <Navegacion calculadora={calculadora} />
           </header>
         )}
         <main>{children}</main>

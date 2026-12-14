@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useActionState } from "react";
 import { ingresar } from "../acciones";
 
@@ -7,10 +8,10 @@ export default function Login() {
   const [error, accion, enviando] = useActionState(ingresar, null);
   return (
     <div className="login">
-      <h1>Amo Deco</h1>
-      <form action={accion} className="tarjeta form">
+      <Image src="/logo.png" alt="Amo Deco, objetos que enamoran" width={791} height={480} priority className="login-logo" />
+      <form action={accion} className="form login-form">
         <label>
-          PIN
+          Tu PIN
           <input
             name="pin"
             type="password"
@@ -21,7 +22,7 @@ export default function Login() {
             className="pin"
           />
         </label>
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
         <button disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
       </form>
     </div>
