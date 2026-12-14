@@ -10,12 +10,16 @@ export default function Login() {
       <h1>Amo Deco</h1>
       <form action={accion} className="tarjeta form">
         <label>
-          Email
-          <input name="email" type="email" required autoComplete="email" />
-        </label>
-        <label>
-          Contraseña
-          <input name="password" type="password" required autoComplete="current-password" />
+          PIN
+          <input
+            name="pin"
+            type="password"
+            inputMode="numeric"
+            autoComplete="current-password"
+            required
+            autoFocus
+            className="pin"
+          />
         </label>
         {error && <p className="error">{error}</p>}
         <button disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>

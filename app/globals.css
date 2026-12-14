@@ -112,3 +112,4 @@ td form { margin: 0; }
 
 .login { max-width: 360px; margin: 12vh auto 0; }
 .login h1 { text-align: center; color: var(--acento); }
+.pin { font-size: 1.6rem; letter-spacing: 0.4em; text-align: center; }

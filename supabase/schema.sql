@@ -75,17 +75,18 @@ create trigger pedidos_sync_caja
   after insert or update on public.pedidos
   for each row execute function public.sync_pedido_caja();
 
--- Seguridad: solo usuarios logueados pueden ver y modificar datos
+-- Intentos fallidos de PIN (para frenar a quien quiera adivinarlo)
+create table if not exists public.intentos_login (
+  id bigint generated always as identity primary key,
+  fecha timestamptz not null default now()
+);
+
+-- Seguridad: nadie puede leer ni escribir desde afuera.
+-- La app entra solo desde el servidor con la clave secreta, que saltea estas reglas.
 alter table public.pedidos enable row level security;
 alter table public.movimientos enable row level security;
 alter table public.ajustes enable row level security;
-
+alter table public.intentos_login enable row level security;
 drop policy if exists "solo logueados" on public.pedidos;
-create policy "solo logueados" on public.pedidos
-  for all to authenticated using (true) with check (true);
 drop policy if exists "solo logueados" on public.movimientos;
-create policy "solo logueados" on public.movimientos
-  for all to authenticated using (true) with check (true);
 drop policy if exists "solo logueados" on public.ajustes;
-create policy "solo logueados" on public.ajustes
-  for all to authenticated using (true) with check (true);

@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase";
+import { cookies } from "next/headers";
+import { supabaseAdmin, supabaseServer } from "@/lib/supabase";
+import { COOKIE, DURACION_SEG, crearToken, pinCorrecto } from "@/lib/sesion";
 import { hoyAR, numero } from "@/lib/formato";
 
 function texto(v: FormDataEntryValue | null) {
@@ -11,19 +13,39 @@ function texto(v: FormDataEntryValue | null) {
 }
 
 // ---------- Login ----------
+const MAX_FALLOS = 5; // intentos fallidos permitidos...
+const VENTANA_MIN = 15; // ...cada 15 minutos
+
 export async function ingresar(_prev: string | null, form: FormData) {
-  const supabase = await supabaseServer();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: String(form.get("email") ?? ""),
-    password: String(form.get("password") ?? ""),
+  const db = supabaseAdmin();
+  const desde = new Date(Date.now() - VENTANA_MIN * 60_000).toISOString();
+  const { count } = await db
+    .from("intentos_login")
+    .select("*", { count: "exact", head: true })
+    .gte("fecha", desde);
+  if ((count ?? 0) >= MAX_FALLOS) {
+    return `Demasiados intentos. Esperá ${VENTANA_MIN} minutos y probá de nuevo.`;
+  }
+
+  const pin = String(form.get("pin") ?? "").trim();
+  if (!(await pinCorrecto(pin))) {
+    await db.from("intentos_login").insert({});
+    return "PIN incorrecto.";
+  }
+
+  await db.from("intentos_login").delete().gte("fecha", "1970-01-01");
+  (await cookies()).set(COOKIE, await crearToken(), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: DURACION_SEG,
   });
-  if (error) return "Email o contraseña incorrectos.";
   redirect("/");
 }
 
 export async function salir() {
-  const supabase = await supabaseServer();
-  await supabase.auth.signOut();
+  (await cookies()).delete(COOKIE);
   redirect("/login");
 }
 

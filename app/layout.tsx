@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { supabaseServer } from "@/lib/supabase";
+import { cookies } from "next/headers";
+import { supabaseAdmin } from "@/lib/supabase";
+import { COOKIE, tokenValido } from "@/lib/sesion";
 import { salir } from "./acciones";
 
 export const metadata: Metadata = {
@@ -14,14 +16,11 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const supabase = await supabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await tokenValido((await cookies()).get(COOKIE)?.value);
 
   let calculadora: string | null = null;
   if (user) {
-    const { data } = await supabase
+    const { data } = await supabaseAdmin()
       .from("ajustes")
       .select("valor")
       .eq("clave", "calculadora_url")
