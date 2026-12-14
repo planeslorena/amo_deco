@@ -1,69 +1,88 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import Link from "next/link";
+import { supabaseServer } from "@/lib/supabase";
+import { fecha, nombreEstado, plata, type Pedido } from "@/lib/formato";
 
-export default function Home() {
+const FILTROS = [
+  { valor: "activos", nombre: "En curso" },
+  { valor: "entregados", nombre: "Entregados" },
+  { valor: "todos", nombre: "Todos" },
+];
+
+export default async function Pedidos({
+  searchParams,
+}: {
+  searchParams: Promise<{ ver?: string }>;
+}) {
+  const { ver = "activos" } = await searchParams;
+  const supabase = await supabaseServer();
+  let consulta = supabase.from("pedidos").select("*");
+  if (ver === "activos") {
+    consulta = consulta
+      .not("estado", "in", "(entregado,cancelado)")
+      .order("fecha_entrega", { ascending: true, nullsFirst: false });
+  } else if (ver === "entregados") {
+    consulta = consulta.eq("estado", "entregado").order("fecha_pago_saldo", { ascending: false });
+  } else {
+    consulta = consulta.order("fecha_pedido", { ascending: false });
+  }
+  const { data, error } = await consulta.limit(300);
+  const pedidos = (data ?? []) as Pedido[];
+  const resta = (p: Pedido) =>
+    Number(p.precio_total) - Number(p.sena) - Number(p.saldo_pagado);
+  const porCobrar = pedidos
+    .filter((p) => p.estado !== "cancelado")
+    .reduce((s, p) => s + Math.max(resta(p), 0), 0);
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <div className="encabezado">
+        <h1>Pedidos</h1>
+        <Link href="/pedidos/nuevo" className="boton">+ Nuevo pedido</Link>
+      </div>
+
+      <div className="pestanas">
+        {FILTROS.map((f) => (
+          <Link key={f.valor} href={`/?ver=${f.valor}`} className={ver === f.valor ? "activa" : ""}>
+            {f.nombre}
+          </Link>
+        ))}
+      </div>
+
+      {error && <p className="error">No se pudieron cargar los pedidos: {error.message}</p>}
+
+      {ver === "activos" && pedidos.length > 0 && (
+        <p className="resumen">
+          {pedidos.length} pedidos en curso · falta cobrar <strong>{plata(porCobrar)}</strong>
+        </p>
+      )}
+
+      {pedidos.length === 0 && !error && <p className="vacio">No hay pedidos acá todavía.</p>}
+
+      <ul className="lista">
+        {pedidos.map((p) => (
+          <li key={p.id}>
+            <Link href={`/pedidos/${p.id}`} className="tarjeta pedido">
+              <div className="pedido-arriba">
+                <strong>{p.producto}</strong>
+                <span className={`estado ${p.estado}`}>{nombreEstado(p.estado)}</span>
+              </div>
+              <div className="pedido-datos">
+                <span>{p.comprador}</span>
+                <span>Entrega: {fecha(p.fecha_entrega)}</span>
+              </div>
+              <div className="pedido-datos">
+                <span>Total {plata(p.precio_total)}</span>
+                <span>Seña {plata(p.sena)}</span>
+                {p.estado !== "cancelado" && (
+                  <span className={resta(p) > 0 ? "debe" : "ok"}>
+                    {resta(p) > 0 ? `Falta ${plata(resta(p))}` : "Pagado"}
+                  </span>
+                )}
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Amo Deco · Pedidos y Caja
 
-## Getting Started
+App simple para anotar pedidos (sin clientes fijos) y llevar la caja.
 
-First, run the development server:
+- **Pedidos:** qué pidió, nombre de quien pidió, precio total, seña, estado, fecha de entrega y pago del resto al entregar.
+- **Caja:** las señas y los pagos finales entran solos como ingresos. Los egresos (y otros ingresos) se cargan a mano. Muestra ingresos, egresos y balance por mes y un resumen del año.
+- **Calculadora:** acceso directo en el menú al link del proveedor (se cambia en *Ajustes*).
+- **Login:** solo vos entrás, con tu email y contraseña.
+
+Hecha con Next.js + Supabase, para publicar gratis en Vercel.
+
+---
+
+## Puesta en marcha (una sola vez)
+
+### 1. Crear la base de datos en Supabase
+
+1. Entrá a https://supabase.com, iniciá sesión y tocá **New project**.
+   - Nombre: `amo-deco`. Elegí una contraseña de base de datos (guardala) y la región **South America (São Paulo)**.
+2. Cuando termine de crearse, andá a **SQL Editor** (menú izquierdo) → **New query**.
+3. Copiá todo el contenido del archivo [`supabase/schema.sql`](supabase/schema.sql), pegalo y tocá **Run**. Tiene que decir *Success*.
+4. Creá tu usuario: **Authentication → Users → Add user → Create new user**. Poné tu email y una contraseña, y tildá **Auto Confirm User**.
+5. Cerrá el registro para que nadie más pueda crearse cuenta: **Authentication → Sign In / Providers** → apagá **Allow new users to sign up** → **Save**.
+6. Copiá las dos claves que vas a necesitar en Vercel: tocá el botón **Connect** arriba (o **Project Settings → API Keys** y **Data API**):
+   - **Project URL** (algo como `https://abcd1234.supabase.co`)
+   - **Publishable key** (empieza con `sb_publishable_…`; en proyectos viejos se llama *anon public key*)
+
+### 2. Publicar en Vercel
+
+1. Entrá a https://vercel.com e iniciá sesión con tu cuenta de GitHub.
+2. **Add New… → Project** → elegí el repositorio `amo-deco` → **Import**.
+3. Abrí **Environment Variables** y agregá:
+   | Nombre | Valor |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | el Project URL |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | la Publishable key |
+4. Tocá **Deploy**. En un par de minutos te da un link tipo `amo-deco.vercel.app`.
+5. Entrá con el email y la contraseña del paso 1.4. Tip: en el celu, "Agregar a pantalla de inicio" para tenerla como app.
+
+Cada vez que se suba un cambio al repo, Vercel lo publica solo.
+
+---
+
+## Cómo funciona la caja
+
+- Al crear o editar un pedido con seña, se crea/actualiza un ingreso "Seña: …" con la fecha del pedido.
+- Al tocar **Marcar entregado**, se registra el monto cobrado como ingreso "Pago final: …" con esa fecha.
+- Si borrás un pedido, se borran también sus ingresos.
+- Los movimientos que vienen de pedidos se corrigen desde el pedido; los cargados a mano se borran con la ✕.
+
+## Para desarrollar en tu compu (opcional)
 
 ```bash
+cp .env.example .env.local   # y completar con tus claves
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

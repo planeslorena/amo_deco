@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
-};
+// App chica y privada: todo se renderiza en cada pedido (sin caché).
+const nextConfig: NextConfig = {};
 
 export default nextConfig;
