@@ -46,6 +46,11 @@ Cada vez que se suba un cambio al repo, Vercel lo publica solo.
 
 ---
 
+## Si dice "permission denied for table …"
+
+1. Volvé a correr `supabase/schema.sql` entero en el SQL Editor (se puede correr las veces que quieras, no borra datos). Al final da los permisos que faltan.
+2. Revisá en Vercel (**Settings → Environment Variables**) que `SUPABASE_SECRET_KEY` empiece con `sb_secret_` (o, si es una clave larga `eyJ…`, que sea la *service_role* y no la *anon*). Si la cambiás, hacé **Redeploy**.
+
 ## Cómo funciona la caja
 
 - Al crear o editar un pedido con seña, se crea/actualiza un ingreso "Seña: …" con la fecha del pedido.

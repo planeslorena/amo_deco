@@ -90,3 +90,11 @@ alter table public.intentos_login enable row level security;
 drop policy if exists "solo logueados" on public.pedidos;
 drop policy if exists "solo logueados" on public.movimientos;
 drop policy if exists "solo logueados" on public.ajustes;
+
+-- Permisos: solo el servidor (clave secreta = rol service_role) puede usar las tablas.
+-- Los proyectos nuevos de Supabase no dan estos permisos solos.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.pedidos, public.movimientos,
+  public.ajustes, public.intentos_login to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on function public.sync_pedido_caja() to service_role;
